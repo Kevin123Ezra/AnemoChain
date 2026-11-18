@@ -6,5 +6,6 @@ echo ========================================================
 echo.
 echo Akses Database Admin di: http://localhost:8080
 echo.
-sqlite_web Backend\anemia_records.db --port 8080
+cd /d "%~dp0"
+python -m sqlite_web.sqlite_web Backend\anemia_records.db --port 8080
 pause

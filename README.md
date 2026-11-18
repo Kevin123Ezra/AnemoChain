@@ -223,7 +223,7 @@ Five classifiers were trained and evaluated on the Eyes-Defy-Anemia feature matr
 ### Prerequisites
 
 - Python 3.10+ (for Backend & Blockchain services)
-- Flutter SDK (for Mobile)
+- A modern web browser (desktop or phone) for the patient web app
 - Windows environment (the provided `.bat` scripts are Windows batch files)
 - A configured `.env` file at the project root defining inter-service URLs/ports
 
@@ -252,32 +252,35 @@ Five classifiers were trained and evaluated on the Eyes-Defy-Anemia feature matr
    4_start_db_admin.bat
    ```
 
-5. **Build a distributable APK**:
+5. **Open the patient web app**:
    ```
-   5_build_apk.bat
+   5_open_web_app.bat
    ```
+   The web app (`Web/`) is served by the backend at **http://localhost:8000/app**. It replaces the Flutter mobile app: register/log in, take or upload a conjunctiva photo, view the AI screening report, and sync results to the hospital database from the History page.
 
-### Configuring the Mobile App IP Address
+### Using the Web App from a Phone
 
-Before running the app on a physical device, you need to point the mobile app to the correct backend server IP address:
+The web app works in any phone browser on the same Wi-Fi network as the PC running the backend:
 
-1. Open the mobile app — tap the **⚙️ gear icon** in the top-right corner to open Settings.
-2. Set the IP address to match the **IPv4 address of the PC running the backend**.
-3. To find your PC's IPv4 address, open Command Prompt and run:
-   ```
-   ipconfig
-   ```
-   Look for the **IPv4 Address** under your active network adapter (e.g., `192.168.x.x`).
-4. Enter that IP address in the app settings and save.
-   
+1. On the PC, open Command Prompt and run `ipconfig`. Note the **IPv4 Address** of your active adapter (e.g. `192.168.x.x`).
+2. On the phone, open **http://192.168.x.x:8000/app**.
+3. "Take a photo" opens the phone's camera. On `localhost` or HTTPS the site shows a live camera preview with an eyelid guide instead.
+
+The site talks to the server it was loaded from, so no IP setup is needed. If the API runs elsewhere, set its address with the **⚙️ gear icon**.
+
+Screenings are kept in the browser (IndexedDB) until you choose **Save to hospital DB**. This is the same "Blockchain First, Database Last" flow the mobile app used.
+
+> The original Flutter source is still in `Mobile/` for reference. It is no longer needed to run AnemoChain.
+
 ### Typical Usage Flow
 
-1. Open the Mobile app → capture a conjunctiva (inner eyelid) photo.
-2. The backend runs the **two-layer validation gate** — if the image is not a valid conjunctiva photo, the user is prompted to retake it.
-3. On a valid image, the backend performs feature extraction (171 features across RGB, CIE LAB, HSV, YCbCr) and runs ONNX inference.
-4. The result is **immediately hashed (SHA-256) and sealed on the Blockchain ledger**.
-5. The user may choose to sync the full record to the hospital database.
-6. A clinician opens the Hospital Dashboard to review the patient's history and **verify record integrity** by cross-checking the database hash against the sealed blockchain hash.
+1. Open the web app → capture or upload a conjunctiva (inner eyelid) photo.
+2. **Outline the pink inner eyelid** on the photo. The web app sends only that region (a transparent-background PNG), the same format as the segmented `*_palpebral.png` images the model was trained on. The white of the eye, the iris and the skin would otherwise skew the colour features. "Use whole photo" skips this for photos that are already a close-up of the inner eyelid.
+3. The backend runs the **two-layer validation gate** — if the image is not a valid conjunctiva photo, the user is prompted to retake it.
+4. On a valid image, the backend performs feature extraction (171 features across RGB, CIE LAB, HSV, YCbCr) and runs ONNX inference.
+5. The result is **immediately hashed (SHA-256) and sealed on the Blockchain ledger**.
+6. The user may choose to sync the full record to the hospital database.
+7. A clinician opens the Hospital Dashboard to review the patient's history and **verify record integrity** by cross-checking the database hash against the sealed blockchain hash.
 
 ---
 

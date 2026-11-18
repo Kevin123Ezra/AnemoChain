@@ -113,7 +113,7 @@ def extract_conjunctiva_features(img_pil):
     if num_valid_pixels < FEATURE_EXTRACTION_MIN_VALID_PIXELS:
         raise ValueError(
             f"Invalid image: Too dark or does not contain conjunctiva area "
-            f"(hanya {num_valid_pixels} piksel valid terdeteksi, minimum 500)."
+            f"(only {num_valid_pixels} valid pixels detected, minimum 500)."
         )
 
     # === VALIDASI BIOLOGIS KONJUNGTIVA ===
@@ -143,7 +143,7 @@ def extract_conjunctiva_features(img_pil):
     if mean_R <= mean_B:
         raise ValueError(
             f"Invalid image: Color dominance is not conjunctival red "
-            f"(R={mean_R:.3f} ≤ B={mean_B:.3f}). Pastikan foto menampilkan area "
+            f"(R={mean_R:.3f} ≤ B={mean_B:.3f}). Make sure the photo shows the conjunctiva "
             f"with adequate lighting."
         )
 
@@ -161,7 +161,7 @@ def extract_conjunctiva_features(img_pil):
     if not (25.0 <= mean_L_star <= 90.0):
         raise ValueError(
             f"Invalid image: Image brightness is not suitable for conjunctival analysis "
-            f"(L*={mean_L_star:.2f}, harus antara 25–90). "
+            f"(L*={mean_L_star:.2f}, must be between 25–90). "
             f"Ensure adequate lighting and the camera is not too far/close."
         )
 
@@ -170,7 +170,7 @@ def extract_conjunctiva_features(img_pil):
     if not (0.30 <= mean_redness <= 1.80):
         raise ValueError(
             f"Invalid image: Pallor indicator is outside the biological range of conjunctiva "
-            f"(Redness Index={mean_redness:.3f}, harus antara 0.30–1.80). "
+            f"(Redness Index={mean_redness:.3f}, must be between 0.30–1.80). "
             f"Ensure the image shows the eye conjunctiva."
         )
     # === AKHIR VALIDASI BIOLOGIS ===
@@ -268,9 +268,10 @@ def predict_image(img_pil):
     # Ordering features as expected by the model
     feature_vector = np.array([features_dict[feat] for feat in feature_names_ordered], dtype=np.float32)
     
-    # Apply Standard Scaler
-    scaled_vector = (feature_vector - scaler_mean) / scaler_scale
-    scaled_vector = scaled_vector.reshape(1, -1).astype(np.float32)
+    # The ONNX file is the full sklearn Pipeline (StandardScaler -> classifier),
+    # so it scales internally. Feed raw features; scaling here again would
+    # double-scale them and push predictions towards "Anemia".
+    scaled_vector = feature_vector.reshape(1, -1).astype(np.float32)
     
     # ONNX Inference
     input_name = onnx_session.get_inputs()[0].name

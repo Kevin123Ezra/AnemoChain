@@ -6,6 +6,7 @@ from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form
 from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import RedirectResponse
 from PIL import Image
 import shutil
 import os
@@ -37,6 +38,19 @@ app.add_middleware(
 os.makedirs("uploads", exist_ok=True)
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
+# Patient web app (replaces the Flutter mobile client) served at /app
+WEB_DIR = os.path.join(BASE_DIR, "..", "Web")
+if os.path.isdir(WEB_DIR):
+    app.mount("/app", StaticFiles(directory=WEB_DIR, html=True), name="web")
+
+@app.middleware("http")
+async def revalidate_web_app(request, call_next):
+    # Make browsers re-check the web app files so updates show up immediately
+    response = await call_next(request)
+    if request.url.path.startswith("/app"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
 def generate_hash(patient_id: str, timestamp: datetime.datetime, status: str) -> str:
     """Generate SHA-256 Hash to ensure data tamper-proofness"""
     payload = f"{patient_id}_{timestamp.isoformat()}_{status}"
@@ -44,6 +58,10 @@ def generate_hash(patient_id: str, timestamp: datetime.datetime, status: str) ->
 
 @app.get("/")
 def read_root():
+    return RedirectResponse(url="/app/")
+
+@app.get("/api/health")
+def health():
     return {"message": "Anemia Backend Server is Running"}
 
 def hash_password(password: str) -> str:
